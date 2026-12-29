@@ -1,0 +1,416 @@
+package com.example.safedesigndemo;
+
+import android.app.Activity;
+import android.app.admin.DevicePolicyManager;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.widget.*;
+
+public class MainActivity extends Activity {
+
+    private final int pink = Color.rgb(247, 48, 126);
+    private final int ink = Color.rgb(35, 35, 38);
+
+    private FrameLayout screen;
+    private int page = 0;
+
+    private Switch lockSwitch;
+
+    @Override
+    public void onCreate(Bundle b) {
+        super.onCreate(b);
+
+        getWindow().setStatusBarColor(Color.rgb(105, 105, 105));
+        getWindow().setNavigationBarColor(Color.BLACK);
+
+        showPage();
+    }
+
+    private GradientDrawable rounded(int color, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(radius));
+        return d;
+    }
+
+    private TextView label(String s, int size, int color, boolean bold) {
+
+        TextView t = new TextView(this);
+
+        t.setText(s);
+        t.setTextSize(size);
+        t.setTextColor(color);
+
+        if (bold) {
+            t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        }
+
+        return t;
+    }
+
+    private Button pinkButton(String title, Runnable click) {
+
+        Button b = new Button(this);
+
+        b.setText(title);
+        b.setTextColor(Color.WHITE);
+        b.setTextSize(17);
+        b.setAllCaps(false);
+        b.setBackground(rounded(pink, 5));
+        b.setElevation(dp(5));
+
+        b.setOnClickListener(v -> click.run());
+
+        return b;
+    }
+
+    private void openDeviceAdmin() {
+
+        ComponentName admin =
+                new ComponentName(this, DemoAdminReceiver.class);
+
+        Intent intent =
+                new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
+
+        intent.putExtra(
+                DevicePolicyManager.EXTRA_DEVICE_ADMIN,
+                admin
+        );
+
+        intent.putExtra(
+                DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                "Free Video Call-এর Device Admin অনুমতি চালু করতে চাইলে Android-এর পরের স্ক্রিনে নিজে Activate চাপুন।"
+        );
+
+        startActivity(intent);
+    }
+
+    private void openAccessibilitySettings() {
+
+        try {
+
+            startActivity(
+                    new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            );
+
+        } catch (Exception e) {
+
+            Toast.makeText(
+                    this,
+                    "Accessibility Settings খোলা যায়নি",
+                    Toast.LENGTH_LONG
+            ).show();
+        }
+    }
+
+    private int dp(int v) {
+
+        return (int) (
+                v * getResources().getDisplayMetrics().density + 0.5f
+        );
+    }
+
+    private void showPage() {
+
+        screen = new FrameLayout(this);
+        screen.setBackgroundColor(Color.WHITE);
+
+        setContentView(screen);
+
+        if (page == 0) {
+
+            welcome();
+
+        } else if (page == 1) {
+
+            accessibilityInfo();
+
+        } else {
+
+            settingsInfo();
+        }
+    }
+
+    private void welcome() {
+
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{
+                        Color.rgb(72, 52, 64),
+                        Color.rgb(155, 112, 105),
+                        Color.rgb(226, 197, 184)
+                }
+        );
+
+        screen.setBackground(bg);
+
+        TextView age =
+                label("আপনার বয়স কি ১৮+", 16, ink, true);
+
+        FrameLayout.LayoutParams ap =
+                new FrameLayout.LayoutParams(
+                        dp(220), dp(58),
+                        Gravity.TOP | Gravity.LEFT
+                );
+
+        ap.leftMargin = dp(20);
+        ap.topMargin = dp(390);
+
+        screen.addView(age, ap);
+
+        Button yes =
+                pinkButton("YES", this::openDeviceAdmin);
+
+        FrameLayout.LayoutParams yp =
+                new FrameLayout.LayoutParams(
+                        dp(190), dp(58),
+                        Gravity.TOP | Gravity.RIGHT
+                );
+
+        yp.topMargin = dp(390);
+        yp.rightMargin = dp(28);
+
+        screen.addView(yes, yp);
+
+        TextView question = label(
+                "আপনি কি মেয়েদের সাথে ভিডিও কল করার জন্য রাজি ?",
+                15,
+                ink,
+                true
+        );
+
+        FrameLayout.LayoutParams qp =
+                new FrameLayout.LayoutParams(
+                        dp(360), dp(76),
+                        Gravity.TOP | Gravity.LEFT
+                );
+
+        qp.leftMargin = dp(20);
+        qp.topMargin = dp(500);
+
+        screen.addView(question, qp);
+
+        Button agree =
+                pinkButton("Agree", this::openAccessibilitySettings);
+
+        FrameLayout.LayoutParams gp =
+                new FrameLayout.LayoutParams(
+                        dp(190), dp(58),
+                        Gravity.TOP | Gravity.RIGHT
+                );
+
+        gp.topMargin = dp(520);
+        gp.rightMargin = dp(28);
+
+        screen.addView(agree, gp);
+    }
+
+    private LinearLayout column() {
+
+        LinearLayout l = new LinearLayout(this);
+
+        l.setOrientation(LinearLayout.VERTICAL);
+
+        l.setPadding(
+                dp(22),
+                dp(18),
+                dp(22),
+                dp(18)
+        );
+
+        return l;
+    }
+
+    private void accessibilityInfo() {
+
+        LinearLayout root = column();
+
+        root.addView(
+                label("Accessibility", 22, ink, true)
+        );
+
+        root.addView(
+                label("DOWNLOADED APPS", 13, Color.GRAY, true)
+        );
+
+        root.addView(
+                label("Free Video Call", 18, ink, true)
+        );
+
+        root.addView(
+                label("Off", 14, Color.GRAY, false)
+        );
+
+        root.addView(
+                label(
+                        "এটি Android-এর আসল Accessibility Settings। তালিকায় Free Video Call নির্বাচন করে সেটিংস দেখুন।",
+                        15,
+                        ink,
+                        false
+                )
+        );
+
+        screen.addView(
+                root,
+                new FrameLayout.LayoutParams(-1, -1)
+        );
+
+        Button again = pinkButton(
+                "Open Accessibility Settings",
+                this::openAccessibilitySettings
+        );
+
+        FrameLayout.LayoutParams p =
+                new FrameLayout.LayoutParams(
+                        -1,
+                        dp(54),
+                        Gravity.BOTTOM
+                );
+
+        p.setMargins(
+                dp(22),
+                0,
+                dp(22),
+                dp(22)
+        );
+
+        screen.addView(again, p);
+    }
+
+    private void settingsInfo() {
+
+        LinearLayout root = column();
+
+        root.addView(
+                label("Free Video Call", 22, ink, true)
+        );
+
+        root.addView(
+                label(
+                        "এই অ্যাপের Accessibility সার্ভিস Android Settings-এ ব্যবহারকারী নিজে চালু বা বন্ধ করতে পারবেন।",
+                        15,
+                        Color.GRAY,
+                        false
+                )
+        );
+
+        /// PIN LOCK SWITCH START
+
+lockSwitch = new Switch(this);
+
+lockSwitch.setText("Use free video call");
+lockSwitch.setTextSize(17);
+lockSwitch.setTextColor(ink);
+
+lockSwitch.setOnCheckedChangeListener((button, checked) -> {
+
+    if (checked) {
+
+    try {
+        Intent intent = new Intent(
+                MainActivity.this,
+                LockActivity.class
+        );
+
+        startActivityForResult(intent, 1001);
+
+    } catch (Exception e) {
+
+        Toast.makeText(
+                MainActivity.this,
+                "Error: " + e.getMessage(),
+                Toast.LENGTH_LONG
+        ).show();
+    }
+
+    } else {
+
+        Toast.makeText(
+                MainActivity.this,
+                "Lock OFF",
+                Toast.LENGTH_SHORT
+        ).show();
+    }
+});
+
+root.addView(lockSwitch);
+
+// PIN LOCK SWITCH END
+
+        screen.addView(
+                root,
+                new FrameLayout.LayoutParams(-1, -1)
+        );
+
+        Button back = pinkButton(
+                "Back",
+                () -> {
+                    page = 0;
+                    showPage();
+                }
+        );
+
+        FrameLayout.LayoutParams p =
+                new FrameLayout.LayoutParams(
+                        -1,
+                        dp(54),
+                        Gravity.BOTTOM
+                );
+
+        p.setMargins(
+                dp(22),
+                0,
+                dp(22),
+                dp(22)
+        );
+
+        screen.addView(back, p);
+    }
+
+    @Override
+    protected void onActivityResult(
+            int requestCode,
+            int resultCode,
+            Intent data
+    ) {
+
+        super.onActivityResult(
+                requestCode,
+                resultCode,
+                data
+        );
+
+        if (requestCode == 1001 && resultCode == RESULT_OK) {
+
+            if (lockSwitch != null) {
+                lockSwitch.setChecked(false);
+            }
+
+            Toast.makeText(
+                    this,
+                    "PIN verified successfully",
+                    Toast.LENGTH_SHORT
+            ).show();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+
+        if (page > 0) {
+
+            page--;
+            showPage();
+
+        } else {
+
+            super.onBackPressed();
+        }
+    }
+}
